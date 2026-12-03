@@ -51,6 +51,36 @@ SORT_OPTIONS = {
     "Status": "status",
 }
 
+# Colour scheme in a GCSec corporate style: a navy header, a light grey page,
+# white panels and one blue accent colour for the main actions.
+COLOUR_NAVY = "#1F2A44"
+COLOUR_NAVY_LIGHT = "#2E3B5B"
+COLOUR_ACCENT = "#2563EB"
+COLOUR_ACCENT_DARK = "#1D4ED8"
+COLOUR_PAGE = "#F3F5F8"
+COLOUR_PANEL = "#FFFFFF"
+COLOUR_BORDER = "#D5DBE3"
+COLOUR_TEXT = "#1F2933"
+COLOUR_MUTED = "#5B6B7F"
+COLOUR_SUBTITLE = "#C7D2E3"
+COLOUR_TABLE = "#F1F3F6"
+COLOUR_ROW_STRIPE = "#E6EAF0"
+COLOUR_SELECTED = "#DBEAFE"
+COLOUR_DANGER = "#B91C1C"
+COLOUR_DANGER_LIGHT = "#FEE2E2"
+
+# Text colour for each severity rank in SEVERITY_ORDER, so the most serious
+# cases stand out in the results table (grey, green, amber, orange, red).
+SEVERITY_COLOURS = {
+    0: "#5B6B7F",
+    1: "#15803D",
+    2: "#B45309",
+    3: "#C2410C",
+    4: "#B91C1C",
+}
+
+FONT_FAMILY = "Segoe UI"
+
 
 class DFIPCase:
     """Store the six fields belonging to one DFIP case."""
@@ -320,23 +350,178 @@ class DFIPCaseApp:
         self.root.title("DFIP Case Sorting System")
         self.root.geometry("1120x680")
         self.root.minsize(880, 560)
+        self.root.configure(bg=COLOUR_PAGE)
 
+        self._apply_styles()
         self._build_interface()
         self.display_cases()
 
+    def _apply_styles(self) -> None:
+        """Set the colours and fonts used by every ttk widget in the window."""
+        style = ttk.Style(self.root)
+        # The "clam" theme is used because the default Windows theme ignores
+        # most custom colours (especially on buttons and table headings).
+        style.theme_use("clam")
+
+        style.configure(
+            ".",
+            background=COLOUR_PAGE,
+            foreground=COLOUR_TEXT,
+            font=(FONT_FAMILY, 10),
+        )
+        style.configure("TFrame", background=COLOUR_PAGE)
+        style.configure("TLabel", background=COLOUR_PAGE)
+        style.configure(
+            "Status.TLabel",
+            foreground=COLOUR_MUTED,
+            font=(FONT_FAMILY, 9),
+        )
+
+        # White "card" panels with a thin border and a navy title.
+        style.configure(
+            "Card.TLabelframe",
+            background=COLOUR_PANEL,
+            bordercolor=COLOUR_BORDER,
+            relief="solid",
+            borderwidth=1,
+        )
+        style.configure(
+            "Card.TLabelframe.Label",
+            background=COLOUR_PANEL,
+            foreground=COLOUR_NAVY,
+            font=(FONT_FAMILY, 10, "bold"),
+        )
+        style.configure("Card.TLabel", background=COLOUR_PANEL)
+
+        # Standard buttons: white with navy text.
+        style.configure(
+            "TButton",
+            background=COLOUR_PANEL,
+            foreground=COLOUR_NAVY,
+            bordercolor=COLOUR_BORDER,
+            lightcolor=COLOUR_PANEL,
+            darkcolor=COLOUR_PANEL,
+            focuscolor=COLOUR_ACCENT,
+            padding=(12, 5),
+        )
+        style.map(
+            "TButton",
+            background=[("pressed", "#E2E8F0"), ("active", "#EEF2F7")],
+        )
+
+        # Accent buttons for the main actions: solid blue with white text.
+        style.configure(
+            "Accent.TButton",
+            background=COLOUR_ACCENT,
+            foreground="white",
+            bordercolor=COLOUR_ACCENT,
+            lightcolor=COLOUR_ACCENT,
+            darkcolor=COLOUR_ACCENT,
+            font=(FONT_FAMILY, 10, "bold"),
+        )
+        style.map(
+            "Accent.TButton",
+            background=[
+                ("pressed", COLOUR_ACCENT_DARK),
+                ("active", COLOUR_ACCENT_DARK),
+            ],
+        )
+
+        # Exit button: red text so it is not clicked by accident.
+        style.configure("Danger.TButton", foreground=COLOUR_DANGER)
+        style.map(
+            "Danger.TButton",
+            background=[("active", COLOUR_DANGER_LIGHT)],
+        )
+
+        style.configure(
+            "TCombobox",
+            fieldbackground=COLOUR_PANEL,
+            background=COLOUR_PANEL,
+            bordercolor=COLOUR_BORDER,
+            arrowcolor=COLOUR_NAVY,
+        )
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", COLOUR_PANEL)],
+            selectbackground=[("readonly", COLOUR_PANEL)],
+            selectforeground=[("readonly", COLOUR_TEXT)],
+        )
+        # The drop-down list of a combobox is a classic Tk widget, so it is
+        # coloured through the option database instead of ttk.Style.
+        self.root.option_add(
+            "*TCombobox*Listbox.selectBackground", COLOUR_ACCENT
+        )
+        self.root.option_add("*TCombobox*Listbox.selectForeground", "white")
+
+        # Results table: light grey rows, navy headings, light blue selection.
+        style.configure(
+            "Treeview",
+            background=COLOUR_TABLE,
+            fieldbackground=COLOUR_TABLE,
+            foreground=COLOUR_TEXT,
+            bordercolor=COLOUR_BORDER,
+            rowheight=26,
+        )
+        style.map(
+            "Treeview",
+            background=[("selected", COLOUR_SELECTED)],
+            foreground=[("selected", COLOUR_NAVY)],
+        )
+        style.configure(
+            "Treeview.Heading",
+            background=COLOUR_NAVY,
+            foreground="white",
+            bordercolor=COLOUR_NAVY,
+            lightcolor=COLOUR_NAVY,
+            darkcolor=COLOUR_NAVY,
+            relief="flat",
+            padding=(6, 6),
+            font=(FONT_FAMILY, 10, "bold"),
+        )
+        style.map(
+            "Treeview.Heading",
+            background=[("active", COLOUR_NAVY_LIGHT)],
+        )
+
+        for orientation in ("Vertical", "Horizontal"):
+            style.configure(
+                f"{orientation}.TScrollbar",
+                background="#E2E8F0",
+                troughcolor=COLOUR_PANEL,
+                bordercolor=COLOUR_PANEL,
+                arrowcolor=COLOUR_NAVY,
+            )
+
     def _build_interface(self) -> None:
         """Create the database controls, sorting controls and results table."""
-        main_frame = ttk.Frame(self.root, padding=14)
+        # Navy header bar across the top of the window.
+        header_frame = tk.Frame(self.root, bg=COLOUR_NAVY)
+        header_frame.pack(fill="x")
+        tk.Label(
+            header_frame,
+            text="DFIP Case Sorting System",
+            font=(FONT_FAMILY, 18, "bold"),
+            bg=COLOUR_NAVY,
+            fg="white",
+        ).pack(anchor="w", padx=20, pady=(14, 0))
+        tk.Label(
+            header_frame,
+            text="Gloucestershire Cyber Security  |  "
+            "Digital Forensic Investigation Portal",
+            font=(FONT_FAMILY, 10),
+            bg=COLOUR_NAVY,
+            fg=COLOUR_SUBTITLE,
+        ).pack(anchor="w", padx=20, pady=(0, 14))
+
+        main_frame = ttk.Frame(self.root, padding=16)
         main_frame.pack(fill="both", expand=True)
 
-        ttk.Label(
-            main_frame,
-            text="DFIP Case Sorting System",
-            font=("Arial", 18, "bold"),
-        ).pack(pady=(0, 12))
-
         database_frame = ttk.LabelFrame(
-            main_frame, text="Microsoft Access database", padding=10
+            main_frame,
+            text="Microsoft Access database",
+            padding=10,
+            style="Card.TLabelframe",
         )
         database_frame.pack(fill="x", pady=(0, 10))
 
@@ -344,6 +529,7 @@ class DFIPCaseApp:
             database_frame,
             text="Connect / Load Database",
             command=self.connect_to_database,
+            style="Accent.TButton",
         ).pack(side="left", padx=(0, 8))
         ttk.Button(
             database_frame,
@@ -357,14 +543,20 @@ class DFIPCaseApp:
         ).pack(side="left", padx=8)
 
         self.database_label = ttk.Label(
-            database_frame, text="No database loaded", wraplength=600
+            database_frame,
+            text="No database loaded",
+            wraplength=600,
+            style="Card.TLabel",
+            foreground=COLOUR_MUTED,
         )
         self.database_label.pack(side="left", padx=12, fill="x", expand=True)
 
-        sort_frame = ttk.LabelFrame(main_frame, text="Sort cases", padding=10)
+        sort_frame = ttk.LabelFrame(
+            main_frame, text="Sort cases", padding=10, style="Card.TLabelframe"
+        )
         sort_frame.pack(fill="x", pady=(0, 10))
 
-        ttk.Label(sort_frame, text="Sort by").grid(
+        ttk.Label(sort_frame, text="Sort by", style="Card.TLabel").grid(
             row=0, column=0, padx=5, pady=5
         )
         self.sort_choice = ttk.Combobox(
@@ -376,7 +568,7 @@ class DFIPCaseApp:
         self.sort_choice.set("Case ID")
         self.sort_choice.grid(row=0, column=1, padx=5, pady=5)
 
-        ttk.Label(sort_frame, text="Order").grid(
+        ttk.Label(sort_frame, text="Order", style="Card.TLabel").grid(
             row=0, column=2, padx=(15, 5), pady=5
         )
         self.order_choice = ttk.Combobox(
@@ -389,14 +581,20 @@ class DFIPCaseApp:
         self.order_choice.grid(row=0, column=3, padx=5, pady=5)
 
         ttk.Button(
-            sort_frame, text="Sort Cases", command=self.sort_and_display
+            sort_frame,
+            text="Sort Cases",
+            command=self.sort_and_display,
+            style="Accent.TButton",
         ).grid(row=0, column=4, padx=(15, 5), pady=5)
         ttk.Button(
             sort_frame, text="Display All", command=self.display_cases
         ).grid(row=0, column=5, padx=5, pady=5)
 
         results_frame = ttk.LabelFrame(
-            main_frame, text="DFIP cases from database", padding=8
+            main_frame,
+            text="DFIP cases from database",
+            padding=8,
+            style="Card.TLabelframe",
         )
         results_frame.pack(fill="both", expand=True)
 
@@ -441,6 +639,20 @@ class DFIPCaseApp:
                 anchor="center" if column in {"case_id", "date_reported"} else "w",
             )
 
+        # Row tags: alternate stripes make long tables easier to read, and
+        # each severity rank gets its own text colour.
+        self.case_table.tag_configure("even_row", background=COLOUR_TABLE)
+        self.case_table.tag_configure(
+            "odd_row", background=COLOUR_ROW_STRIPE
+        )
+        for rank, colour in SEVERITY_COLOURS.items():
+            self.case_table.tag_configure(
+                f"severity_{rank}", foreground=colour
+            )
+        self.case_table.tag_configure(
+            "severity_4", font=(FONT_FAMILY, 10, "bold")
+        )
+
         vertical_scrollbar = ttk.Scrollbar(
             results_frame, orient="vertical", command=self.case_table.yview
         )
@@ -466,10 +678,15 @@ class DFIPCaseApp:
             command=self.remove_selected_from_view,
         ).pack(side="left")
         ttk.Button(
-            action_frame, text="Exit", command=self.root.destroy
+            action_frame,
+            text="Exit",
+            command=self.root.destroy,
+            style="Danger.TButton",
         ).pack(side="right")
 
-        self.status_label = ttk.Label(main_frame, text="")
+        self.status_label = ttk.Label(
+            main_frame, text="", style="Status.TLabel"
+        )
         self.status_label.pack(anchor="w", pady=(8, 0))
 
     def connect_to_database(self) -> None:
@@ -630,9 +847,15 @@ class DFIPCaseApp:
         # Treeview item IDs must be unique strings, so use row numbers rather
         # than CaseID (a database could contain duplicate or blank IDs).
         for row_number, case in enumerate(self.cases):
+            stripe_tag = "odd_row" if row_number % 2 else "even_row"
+            row_tags = [stripe_tag]
+            severity_rank = SEVERITY_ORDER.get(case.severity.casefold())
+            if severity_rank is not None:
+                row_tags.append(f"severity_{severity_rank}")
             self.case_table.insert(
                 "", "end", iid=f"case_row_{row_number}",
                 values=case.display_details(),
+                tags=row_tags,
             )
 
         self.status_label.config(text=f"{len(self.cases)} case(s) displayed.")
